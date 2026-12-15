@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gympass</title>
+<meta name="claude:search" content="En träningslogg för gymmet med en lista över maskinövningar. För varje övning väljer man antal set, reps och vikt, bockar av set under passet och sparar passet i en historik. Mörk app i mobilformat med stora knappar, som en enkel styrketräningsdagbok.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101215;--card:#1a1d22;--line:#2a2f36;--ink:#f2f2ee;--mute:#9aa0a8;--acc:#ff4d3d;--ok:#3ccf7a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.band{padding-inline:max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{padding-block:28px 18px}
+h1{font:700 clamp(36px,7vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.sub{color:var(--mute);margin:4px 0 14px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.prog{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:6px}
+.prog b{color:var(--ink)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+article{background:var(--card);border-radius:14px;padding:14px 14px 12px;border:1px solid var(--line)}
+article.done{border-color:var(--ok)}
+.hd{display:flex;align-items:center;gap:8px}
+h3{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1}
+.x{background:none;border:0;color:var(--mute);width:44px;height:44px;font-size:22px;margin:-8px -8px -8px 0;border-radius:8px}
+.x:hover{color:var(--acc)}
+.note{width:100%;background:none;border:0;border-bottom:1px dashed transparent;color:var(--acc);font-size:15px;padding:2px 0;margin:2px 0 8px}
+.note:placeholder-shown{color:var(--mute)}
+.note:focus{border-bottom-color:var(--line);outline:none}
+.ctl{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.f{display:grid;gap:4px}
+.f span{font-size:13px;color:var(--mute)}
+.st{display:flex;align-items:center;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.st button{width:40px;height:44px;border:0;background:none;font-size:22px;line-height:1;flex:none;border-radius:10px}
+.st button:active{background:var(--line)}
+.st output,.st input{flex:1;text-align:center;font:600 20px "Barlow Condensed",sans-serif;width:100%}
+.st input{background:none;border:0;padding:0;-moz-appearance:textfield;font-size:20px}
+.st input::-webkit-outer-spin-button,.st input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dot{min-width:44px;height:44px;padding:0 10px;border-radius:22px;border:1px solid var(--line);background:none;font-size:14px;color:var(--mute)}
+.dot.on{background:var(--ok);border-color:var(--ok);color:#0b1a10;font-weight:600}
+.last{font-size:13px;color:var(--mute);margin:8px 0 0}
+form.add{display:flex;gap:8px;margin-top:14px}
+form.add input{flex:1;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.btn{height:48px;padding:0 18px;border-radius:10px;border:0;background:var(--line);font-weight:600}
+.save{position:fixed;left:0;right:0;bottom:0;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%);display:flex;justify-content:center}
+.save button{width:min(100%,480px);height:54px;border-radius:14px;border:0;background:var(--acc);color:#fff;font:700 22px "Barlow Condensed",sans-serif}
+h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:36px 0 12px}
+#hist{display:grid;gap:10px}
+.pass{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.pass .hd b{font:700 20px "Barlow Condensed",sans-serif;flex:1}
+.pass ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:2px 16px;font-size:15px}
+.pass li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
+.pass li span{color:var(--mute);white-space:nowrap}
+.empty{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;gap:12px;align-items:center}
+.toast.show{opacity:1;pointer-events:auto}
+.toast button{background:none;border:0;color:var(--acc);font-weight:700;min-height:32px}
+.sync{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top band">
+  <h1>Gympass</h1>
+  <p class="sub" id="date">Idag</p>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="prog"><span id="progt"><b>0</b> av 0 set klara</span><span class="sync" id="sync">Sparas på den här enheten</span></div>
+</header>
+<main class="band">
+  <div id="list"></div>
+  <form class="add" id="add"><input id="newname" placeholder="Lägg till övning" aria-label="Namn på ny övning" autocomplete="off"><button class="btn" type="submit">Lägg till</button></form>
+  <h2>Tidigare pass</h2>
+  <div id="hist"><p class="empty">Inga sparade pass än. Bocka av dina set och tryck på Spara pass.</p></div>
+</main>
+<div class="save"><button id="savebtn" type="button">Spara pass</button></div>
+<div class="toast" id="toast" role="status"><span id="toastt"></span><button id="undo" type="button" hidden>Ångra</button></div>
+<script>
+{
+const D=[["Leg Press",59,"Höj ett steg (från 54 kg)"],["Chest Press",41,""],["Seated Row",36,"Fokusera på teknik"],["Seated Leg Curl",50,""],["Shoulder Press",29,""],["Lat Pulldown",45,""],["Abdominal Crunch",52,""],["Back Extension",64,""]].map((r,i)=>({id:"e"+i,name:r[0],w:r[1],note:r[2],sets:3,reps:10,order:i}));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDate=t=>new Date(t).toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"});
+const kg=w=>String(Math.round(w*10)/10).replace(".",",");
+
+let ex=ls.get("gym.ex",null)||D.map(e=>({...e}));
+let log=ls.get("gym.log",[]);
+let ticks=ls.get("gym.ticks",{});
+if(ticks.day!==today())ticks={day:today()};
+let db=null,uid=null,remoteReady=false,dirty=!!ls.get("gym.ex",null);
+const timers={},pend=new Set(),gone=new Set();
+
+$("#date").textContent=fmtDate(Date.now()).replace(/^./,c=>c.toUpperCase());
+
+const lastFor=name=>{for(const p of log){const it=(p.items||[]).find(i=>i.name===name);if(it)return{...it,t:p.t}}return null};
+const doneN=e=>(ticks[e.id]||[]).filter(Boolean).length;
+
+function card(e){
+  const t=ticks[e.id]||[],l=lastFor(e.name),dn=doneN(e);
+  const dots=Array.from({length:e.sets},(_,i)=>`<button type="button" class="dot${t[i]?" on":""}" data-a="dot" data-i="${i}" aria-pressed="${!!t[i]}">${t[i]?"✓ ":""}Set ${i+1}</button>`).join("");
+  return `<article data-id="${esc(e.id)}" class="${dn>=e.sets?"done":""}">
+  <div class="hd"><h3>${esc(e.name)}</h3><button type="button" class="x" data-a="del" aria-label="Ta bort ${esc(e.name)}">×</button></div>
+  <input class="note" id="note-${esc(e.id)}" value="${esc(e.note||"")}" placeholder="Anteckning…" aria-label="Anteckning för ${esc(e.name)}">
+  <div class="ctl">
+    <div class="f"><span>Set</span><div class="st"><button type="button" data-a="sets" data-d="-1" aria-label="Färre set">−</button><output>${e.sets}</output><button type="button" data-a="sets" data-d="1" aria-label="Fler set">+</button></div></div>
+    <div class="f"><span>Reps</span><div class="st"><button type="button" data-a="reps" data-d="-1" aria-label="Färre reps">−</button><output>${e.reps}</output><button type="button" data-a="reps" data-d="1" aria-label="Fler reps">+</button></div></div>
+    <div class="f"><span>Vikt (kg)</span><div class="st"><button type="button" data-a="w" data-d="-1" aria-label="Minska vikt">−</button><input class="w" id="w-${esc(e.id)}" type="number" inputmode="decimal" step="0.5" min="0" value="${e.w}" aria-label="Vikt för ${esc(e.name)}"><button type="button" data-a="w" data-d="1" aria-label="Öka vikt">+</button></div></div>
+  </div>
+  <div class="dots">${dots}</div>
+  <p class="last">${l?`Förra passet: ${l.sets}×${l.reps} · ${kg(l.w)} kg · ${esc(new Date(l.t).toLocaleDateString("sv-SE",{day:"numeric",month:"short"}))}`:"Inget sparat pass för den här övningen än"}</p>
+</article>`;
+}
+function prog(){
+  const tot=ex.reduce((a,e)=>a+e.sets,0),dn=ex.reduce((a,e)=>a+Math.min(doneN(e),e.sets),0);
+  $("#progt").innerHTML=`<b>${dn}</b> av ${tot} set klara`;
+  $("#bar").style.width=(tot?dn/tot*100:0)+"%";
+}
+function render(){
+  ex.sort((a,b)=>a.order-b.order);
+  $("#list").innerHTML=ex.map(card).join("");
+  prog();
+}
+function rerenderCard(e,focusSel){
+  const el=document.querySelector(`article[data-id="${CSS.escape(e.id)}"]`);
+  if(!el)return render();
+  el.outerHTML=card(e);
+  prog();
+  if(focusSel){const n=document.querySelector(`article[data-id="${CSS.escape(e.id)}"] ${focusSel}`);if(n)n.focus()}
+}
+function renderHist(){
+  const h=$("#hist");
+  if(!log.length){h.innerHTML='<p class="empty">Inga sparade pass än. Bocka av dina set och tryck på Spara pass.</p>';return}
+  h.innerHTML=log.slice(0,30).map(p=>`<div class="pass" data-t="${esc(p.id)}"><div class="hd"><b>${esc(fmtDate(p.t))}</b><button type="button" class="x" data-a="delpass" aria-label="Ta bort passet">×</button></div><ul>${(p.items||[]).map(i=>`<li>${esc(i.name)}<span>${esc(i.done)}/${esc(i.sets)} × ${esc(i.reps)} · ${esc(kg(i.w))} kg</span></li>`).join("")}</ul></div>`).join("");
+}
+
+function saveEx(e){
+  dirty=true;ls.set("gym.ex",ex);
+  if(!db||!remoteReady)return;
+  clearTimeout(timers[e.id]);pend.add(e.id);
+  timers[e.id]=setTimeout(()=>{db.doc(`data/users/${uid}/${e.id}`).set({name:e.name,sets:e.sets,reps:e.reps,w:e.w,note:e.note||"",order:e.order}).then(()=>pend.delete(e.id),()=>{pend.delete(e.id);$("#sync").textContent="Kunde inte spara online"})},400);
+}
+const saveTicks=()=>ls.set("gym.ticks",ticks);
+
+let toastT,undoFn=null;
+function toast(msg,undo){
+  $("#toastt").textContent=msg;undoFn=undo||null;$("#undo").hidden=!undo;
+  $("#toast").classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>{$("#toast").classList.remove("show");undoFn=null},5000);
+}
+$("#undo").addEventListener("click",()=>{if(undoFn)undoFn();undoFn=null;$("#toast").classList.remove("show")});
+
+$("#list").addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-a]");if(!b)return;
+  const art=b.closest("article"),e=ex.find(x=>x.id===art.dataset.id);if(!e)return;
+  const a=b.dataset.a,d=+b.dataset.d;
+  if(a==="sets"){e.sets=Math.max(1,Math.min(10,e.sets+d));saveEx(e);rerenderCard(e,`[data-a="sets"][data-d="${d}"]`)}
+  else if(a==="reps"){e.reps=Math.max(1,Math.min(50,e.reps+d));saveEx(e);rerenderCard(e,`[data-a="reps"][data-d="${d}"]`)}
+  else if(a==="w"){e.w=Math.max(0,Math.round((e.w+d)*10)/10);saveEx(e);rerenderCard(e,`[data-a="w"][data-d="${d}"]`)}
+  else if(a==="dot"){const t=ticks[e.id]=ticks[e.id]||[];t[+b.dataset.i]=!t[+b.dataset.i];saveTicks();rerenderCard(e,`[data-a="dot"][data-i="${b.dataset.i}"]`)}
+  else if(a==="del"){
+    const i=ex.indexOf(e);ex.splice(i,1);dirty=true;ls.set("gym.ex",ex);
+    clearTimeout(timers[e.id]);pend.delete(e.id);
+    if(db&&remoteReady){gone.add(e.id);db.doc(`data/users/${uid}/${e.id}`).delete().then(()=>gone.delete(e.id),()=>gone.delete(e.id))}
+    render();
+    toast(`${e.name} borttagen`,()=>{ex.splice(i,0,e);saveEx(e);render()});
+  }
+});
+$("#list").addEventListener("input",ev=>{
+  const art=ev.target.closest("article");if(!art)return;const e=ex.find(x=>x.id===art.dataset.id);if(!e)return;
+  if(ev.target.classList.contains("w")){const v=parseFloat(String(ev.target.value).replace(",","."));if(!isNaN(v)&&v>=0){e.w=v;saveEx(e)}}
+  if(ev.target.classList.contains("note")){e.note=ev.target.value.slice(0,120);saveEx(e)}
+});
+$("#list").addEventListener("focusout",ev=>{if(ev.target.classList.contains("w")){const e=ex.find(x=>x.id===ev.target.closest("article").dataset.id);if(e)ev.target.value=e.w}});
+
+$("#add").addEventListener("submit",ev=>{
+  ev.preventDefault();const n=$("#newname").value.trim().slice(0,60);if(!n)return;
+  const e={id:"x"+Date.now().toString(36),name:n,w:20,note:"",sets:3,reps:10,order:Math.max(-1,...ex.map(x=>x.order))+1};
+  ex.push(e);saveEx(e);render();$("#newname").value="";
+});
+
+$("#savebtn").addEventListener("click",()=>{
+  const items=ex.map(e=>({name:e.name,sets:e.sets,reps:e.reps,w:e.w,done:Math.min(doneN(e),e.sets)}));
+  if(!items.some(i=>i.done)){toast("Bocka av minst ett set först");return}
+  const p={id:"p"+Date.now().toString(36),t:Date.now(),items};
+  log.unshift(p);ls.set("gym.log",log.slice(0,100));
+  if(db&&uid)db.doc(`data/users/${uid}/lists/log/${p.id}`).set({t:p.t,items}).catch(()=>{$("#sync").textContent="Kunde inte spara online"});
+  const old=ticks;ticks={day:today()};saveTicks();render();renderHist();
+  toast("Passet sparat",()=>{ticks=old;saveTicks();log=log.filter(x=>x.id!==p.id);ls.set("gym.log",log);if(db&&uid)db.doc(`data/users/${uid}/lists/log/${p.id}`).delete().catch(()=>{});render();renderHist()});
+});
+$("#hist").addEventListener("click",ev=>{
+  const b=ev.target.closest('[data-a="delpass"]');if(!b)return;
+  const id=b.closest(".pass").dataset.t,p=log.find(x=>x.id===id),i=log.indexOf(p);if(!p)return;
+  log.splice(i,1);ls.set("gym.log",log);
+  if(db&&uid)db.doc(`data/users/${uid}/lists/log/${id}`).delete().catch(()=>{});
+  renderHist();render();
+  toast("Passet borttaget",()=>{log.splice(i,0,p);ls.set("gym.log",log);if(db&&uid)db.doc(`data/users/${uid}/lists/log/${id}`).set({t:p.t,items:p.items}).catch(()=>{});renderHist();render()});
+});
+
+render();renderHist();
+
+(async()=>{
+  try{
+    if(!window.claude||!claude.use)return;
+    const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!d||!u)return;
+    const id=await u.id();if(!id)return;
+    db=d;uid=id;let firstLog=true;
+    d.collection(`data/users/${id}`).onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache&&snap.empty)return;
+      const first=!remoteReady;remoteReady=true;
+      $("#sync").textContent="Synkas mellan dina enheter";
+      if(snap.empty){
+        if(first&&dirty)ex.forEach(saveEx);
+        return;
+      }
+      const remote=snap.docs.map(s=>({id:s.id,...s.data()})).filter(r=>r.name&&!gone.has(r.id)&&!pend.has(r.id));
+      ex.filter(e=>pend.has(e.id)).forEach(e=>remote.push(e));
+      const changed=JSON.stringify(remote.map(r=>[r.id,r.sets,r.reps,r.w,r.note,r.order]).sort())!==JSON.stringify(ex.map(r=>[r.id,r.sets,r.reps,r.w,r.note||"",r.order]).sort());
+      if(!changed)return;
+      if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#list input"))return;
+      ex=remote;ls.set("gym.ex",ex);render();
+    },()=>{$("#sync").textContent="Sparas på den här enheten"});
+    d.collection(`data/users/${id}/lists/log`).orderBy("t","desc").limit(50).onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache&&snap.empty)return;
+      const remote=snap.docs.map(s=>({id:s.id,...s.data()}));
+      const ids=new Set(remote.map(r=>r.id));
+      const localOnly=firstLog?log.filter(p=>!ids.has(p.id)):[];
+      firstLog=false;
+      localOnly.forEach(p=>d.doc(`data/users/${id}/lists/log/${p.id}`).set({t:p.t,items:p.items}).catch(()=>{}));
+      log=[...remote,...localOnly].sort((a,b)=>b.t-a.t);ls.set("gym.log",log.slice(0,100));
+      renderHist();
+      if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#list input")))render();
+    },()=>{});
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
