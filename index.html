@@ -2,94 +2,171 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
 <title>Gympass</title>
-<meta name="claude:search" content="En träningslogg för gymmet med en lista över maskinövningar. För varje övning väljer man antal set, reps och vikt, bockar av set under passet och sparar passet i en historik. Mörk app i mobilformat med stora knappar, som en enkel styrketräningsdagbok.">
+<meta name="claude:search" content="En träningslogg för gymmet med en lista över maskinövningar. För varje övning väljer man antal set, reps och vikt, bockar av set under passet och ser total volym, och sparar passet i en historik. Mörk app i mobilformat med stora siffror och knappar, som en enkel styrketräningsdagbok.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-512.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="Gympass">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#101215;--card:#1a1d22;--line:#2a2f36;--ink:#f2f2ee;--mute:#9aa0a8;--acc:#ff4d3d;--ok:#3ccf7a}
+:root{color-scheme:dark;--bg:#0e1013;--panel:#171a1f;--panel2:#20242a;--line:#2b3037;--ink:#f4f3ef;--mute:#959ba3;--acc:#ff4d3d;--ok:#35d07f}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.band{padding-inline:max(4vw,16px);max-width:1240px;margin:0 auto}
-header.top{padding-block:28px 18px}
-h1{font:700 clamp(36px,7vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0}
-.sub{color:var(--mute);margin:4px 0 14px}
-.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
-.prog{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:6px}
-.prog b{color:var(--ink)}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
-article{background:var(--card);border-radius:14px;padding:14px 14px 12px;border:1px solid var(--line)}
+.in{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.cond{font-family:"Barlow Condensed",sans-serif}
+
+/* sidhuvud */
+.top{position:relative;overflow:hidden;background:var(--panel);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.plate{position:absolute;right:-70px;top:-60px;width:300px;height:300px;pointer-events:none}
+.top .in{position:relative;padding-block:28px 22px}
+h1{font:800 clamp(40px,8vw,56px)/1 "Barlow Condensed",sans-serif;margin:0}
+.sub{color:var(--mute);margin:6px 0 20px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:560px}
+.stat b{display:block;font:700 clamp(28px,6vw,38px)/1 "Barlow Condensed",sans-serif}
+.stat b small{font-size:.55em;color:var(--mute);font-weight:600;margin-left:2px}
+.stat span{font-size:13px;color:var(--mute)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:18px;max-width:560px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .35s}
+.sync{font-size:13px;color:var(--mute);margin:8px 0 0}
+
+/* övningar */
+main{padding-top:20px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+article{background:var(--panel);border-radius:18px;padding:16px;border:1px solid var(--line);transition:border-color .2s}
 article.done{border-color:var(--ok)}
-.hd{display:flex;align-items:center;gap:8px}
-h3{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1}
-.x{background:none;border:0;color:var(--mute);width:44px;height:44px;font-size:22px;margin:-8px -8px -8px 0;border-radius:8px}
+.hd{display:flex;align-items:center;gap:10px}
+h3{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1}
+.badge{font-size:13px;font-weight:600;color:#06180d;background:var(--ok);border-radius:20px;padding:2px 10px}
+.x{background:none;border:0;color:var(--mute);width:44px;height:44px;font-size:24px;margin:-10px -10px -10px 0;border-radius:10px}
 .x:hover{color:var(--acc)}
-.note{width:100%;background:none;border:0;border-bottom:1px dashed transparent;color:var(--acc);font-size:15px;padding:2px 0;margin:2px 0 8px}
-.note:placeholder-shown{color:var(--mute)}
-.note:focus{border-bottom-color:var(--line);outline:none}
-.ctl{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
-.f{display:grid;gap:4px}
-.f span{font-size:13px;color:var(--mute)}
-.st{display:flex;align-items:center;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
-.st button{width:40px;height:44px;border:0;background:none;font-size:22px;line-height:1;flex:none;border-radius:10px}
+.wt{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:8px;margin:14px 0 12px}
+.rb{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);font-size:26px;line-height:1}
+.rb:active{background:var(--line)}
+.wv{display:flex;align-items:baseline;justify-content:center;gap:4px}
+.wv input{width:3.2ch;max-width:100%;background:none;border:0;padding:0;text-align:right;font:800 52px/1 "Barlow Condensed",sans-serif;-moz-appearance:textfield}
+.wv input:focus{outline:none;color:var(--acc)}
+.wv input::-webkit-outer-spin-button,.wv input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.wv small{font:600 20px "Barlow Condensed",sans-serif;color:var(--mute)}
+.sr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st{display:flex;align-items:center;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
+.st button{width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;flex:none;border-radius:12px;color:var(--mute)}
 .st button:active{background:var(--line)}
-.st output,.st input{flex:1;text-align:center;font:600 20px "Barlow Condensed",sans-serif;width:100%}
-.st input{background:none;border:0;padding:0;-moz-appearance:textfield;font-size:20px}
-.st input::-webkit-outer-spin-button,.st input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.dot{min-width:44px;height:44px;padding:0 10px;border-radius:22px;border:1px solid var(--line);background:none;font-size:14px;color:var(--mute)}
-.dot.on{background:var(--ok);border-color:var(--ok);color:#0b1a10;font-weight:600}
-.last{font-size:13px;color:var(--mute);margin:8px 0 0}
+.st output{flex:1;text-align:center;white-space:nowrap}
+.st output b{font:700 22px "Barlow Condensed",sans-serif}
+.st output span{font-size:13px;color:var(--mute);margin-left:4px}
+.dots{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px;margin-top:12px}
+.dot{height:48px;border-radius:12px;border:1px dashed var(--line);background:none;font:700 18px "Barlow Condensed",sans-serif;color:var(--mute)}
+.dot.on{background:var(--ok);border:1px solid var(--ok);color:#06180d}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:12px}
+.last{font-size:14px;color:var(--mute);margin:0;flex:1 1 auto}
+.up{font-size:14px;font-weight:600;color:var(--acc)}
+.note{width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font-size:15px;padding:10px 0 0;margin-top:12px}
+.note::placeholder{color:#5f656d}
+.note:focus{outline:none}
+.note:placeholder-shown:not(:focus){font-size:14px}
+
 form.add{display:flex;gap:8px;margin-top:14px}
-form.add input{flex:1;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
-.btn{height:48px;padding:0 18px;border-radius:10px;border:0;background:var(--line);font-weight:600}
-.save{position:fixed;left:0;right:0;bottom:0;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%);display:flex;justify-content:center}
-.save button{width:min(100%,480px);height:54px;border-radius:14px;border:0;background:var(--acc);color:#fff;font:700 22px "Barlow Condensed",sans-serif}
-h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:36px 0 12px}
-#hist{display:grid;gap:10px}
-.pass{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.pass .hd b{font:700 20px "Barlow Condensed",sans-serif;flex:1}
-.pass ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:2px 16px;font-size:15px}
-.pass li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
+form.add input{flex:1;height:52px;border-radius:14px;border:1px dashed var(--line);background:none;padding:0 16px;font-size:16px}
+form.add input:focus{border-style:solid;border-color:var(--acc);outline:none}
+.btn{height:52px;padding:0 20px;border-radius:14px;border:0;background:var(--panel2);font-weight:600}
+
+/* spara */
+.save{position:fixed;left:0;right:0;bottom:0;padding:24px max(4vw,16px) calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 40%);display:flex;justify-content:center;pointer-events:none}
+.save button{pointer-events:auto;width:min(100%,480px);height:58px;border-radius:16px;border:0;background:var(--acc);color:#fff;font:700 24px "Barlow Condensed",sans-serif;box-shadow:0 8px 24px rgb(255 77 61 / .3)}
+.save button:active{transform:scale(.98)}
+
+/* historik */
+h2{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:44px 0 14px}
+#hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.pass{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.pass .hd b{font:700 22px "Barlow Condensed",sans-serif;flex:1}
+.pass .vol{font-size:14px;color:var(--mute);margin:0 0 8px}
+.pass .vol strong{color:var(--ink);font:700 18px "Barlow Condensed",sans-serif}
+.pass ul{list-style:none;margin:0;padding:0;font-size:15px}
+.pass li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0}
 .pass li span{color:var(--mute);white-space:nowrap}
-.empty{color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;gap:12px;align-items:center}
+.empty{color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:18px;padding:20px;margin:0}
+
+.toast{position:fixed;left:50%;bottom:calc(180px + env(safe-area-inset-bottom,0px));z-index:6;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;gap:12px;align-items:center;white-space:nowrap}
 .toast.show{opacity:1;pointer-events:auto}
 .toast button{background:none;border:0;color:var(--acc);font-weight:700;min-height:32px}
-.sync{font-size:13px;color:var(--mute)}
+/* vilotimer */
+.rest{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.rest > span{font-size:14px;color:var(--mute)}
+.rest .st{background:var(--bg)}
+.rest .st output{min-width:72px}
+.timer{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);width:min(calc(100% - 32px),480px);background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:14px;box-shadow:0 12px 32px rgb(0 0 0 / .5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
+.timer.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.ring{width:64px;height:64px;flex:none;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .tr{stroke:var(--line)}
+.ring .pr{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.timer.go .ring .pr{stroke:var(--ok)}
+.tinfo{flex:1}
+.tinfo b{display:block;font:800 38px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.timer.go .tinfo b{color:var(--ok)}
+.tinfo span{font-size:13px;color:var(--mute)}
+.tbtns{display:flex;gap:6px}
+.tbtns button{height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+@media (max-width:380px){.tbtns button{padding:0 6px;min-width:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="top band">
-  <h1>Gympass</h1>
-  <p class="sub" id="date">Idag</p>
-  <div class="bar"><i id="bar"></i></div>
-  <div class="prog"><span id="progt"><b>0</b> av 0 set klara</span><span class="sync" id="sync">Sparas på den här enheten</span></div>
+<header class="top">
+  <svg class="plate" viewBox="0 0 300 300" aria-hidden="true">
+    <circle cx="150" cy="150" r="148" fill="#ff4d3d" opacity=".16"/>
+    <circle cx="150" cy="150" r="118" fill="none" stroke="#ff4d3d" stroke-opacity=".22" stroke-width="10"/>
+    <circle cx="150" cy="150" r="70" fill="none" stroke="#ff4d3d" stroke-opacity=".18" stroke-width="3"/>
+    <circle cx="150" cy="150" r="26" fill="#0e1013"/>
+    <circle cx="150" cy="150" r="26" fill="none" stroke="#ff4d3d" stroke-opacity=".35" stroke-width="4"/>
+  </svg>
+  <div class="in">
+    <h1>Dagens pass</h1>
+    <p class="sub" id="date">Idag</p>
+    <div class="stats">
+      <div class="stat"><b id="s-sets">0<small>/0</small></b><span>Set klara</span></div>
+      <div class="stat"><b id="s-ex">0<small>/0</small></b><span>Övningar klara</span></div>
+      <div class="stat"><b id="s-vol">0<small>kg</small></b><span>Lyft volym</span></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="rest"><span>Vila mellan set</span><div class="st"><button type="button" id="restdn" aria-label="Kortare vila">−</button><output id="restv"><b>60</b><span>sek</span></output><button type="button" id="restup" aria-label="Längre vila">+</button></div></div>
+    <p class="sync" id="sync">Sparas på den här enheten</p>
+  </div>
 </header>
-<main class="band">
+<main class="in">
   <div id="list"></div>
   <form class="add" id="add"><input id="newname" placeholder="Lägg till övning" aria-label="Namn på ny övning" autocomplete="off"><button class="btn" type="submit">Lägg till</button></form>
   <h2>Tidigare pass</h2>
   <div id="hist"><p class="empty">Inga sparade pass än. Bocka av dina set och tryck på Spara pass.</p></div>
 </main>
 <div class="save"><button id="savebtn" type="button">Spara pass</button></div>
+<div class="timer" id="timer" role="timer" aria-live="off">
+  <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="tr" cx="32" cy="32" r="28"/><circle class="pr" id="ringp" cx="32" cy="32" r="28" stroke-dasharray="175.93" stroke-dashoffset="0"/></svg>
+  <div class="tinfo"><b id="ttime">1:00</b><span id="tlabel">Vila</span></div>
+  <div class="tbtns"><button type="button" id="tdn" aria-label="15 sekunder kortare">−15</button><button type="button" id="tup" aria-label="15 sekunder längre">+15</button><button type="button" id="tx" aria-label="Avsluta vilan">✕</button></div>
+</div>
 <div class="toast" id="toast" role="status"><span id="toastt"></span><button id="undo" type="button" hidden>Ångra</button></div>
 <script>
 {
-const D=[["Leg Press",59,""],["Chest Press",41,""],["Seated Row",36,""],["Seated Leg Curl",50,""],["Shoulder Press",29,""],["Lat Pulldown",45,""],["Abdominal Crunch",52,""],["Back Extension",64,""]].map((r,i)=>({id:"e"+i,name:r[0],w:r[1],note:r[2],sets:3,reps:10,order:i}));
+const D=[["Leg Press",59,""],["Chest Press",41,""],["Seated Row",36,""],["Seated Leg Curl",50,""],["Shoulder Press",29,""],["Lat Pulldown",45,""],["Abdominal Crunch",52,""],["Back Extension",64,""]].map((r,i)=>({id:"e"+i,name:r[0],w:r[1],note:r[2],sets:3,reps:12,order:i}));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtDate=t=>new Date(t).toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"});
+const cap=s=>s.replace(/^./,c=>c.toUpperCase());
 const kg=w=>String(Math.round(w*10)/10).replace(".",",");
+const num=n=>Math.round(n).toLocaleString("sv-SE");
 
 const OLD=["Höj ett steg (från 54 kg)","Fokusera på teknik"];
 const clean=e=>{if(OLD.includes(e.note))e.note="";return e};
@@ -100,29 +177,38 @@ if(ticks.day!==today())ticks={day:today()};
 let db=null,uid=null,remoteReady=false,dirty=!!ls.get("gym.ex",null);
 const timers={},pend=new Set(),gone=new Set();
 
-$("#date").textContent=fmtDate(Date.now()).replace(/^./,c=>c.toUpperCase());
+$("#date").textContent=cap(fmtDate(Date.now()));
 
 const lastFor=name=>{for(const p of log){const it=(p.items||[]).find(i=>i.name===name);if(it)return{...it,t:p.t}}return null};
-const doneN=e=>(ticks[e.id]||[]).filter(Boolean).length;
+const doneN=e=>Math.min((ticks[e.id]||[]).slice(0,e.sets).filter(Boolean).length,e.sets);
+const volOf=items=>items.reduce((a,i)=>a+i.done*i.reps*i.w,0);
 
 function card(e){
-  const t=ticks[e.id]||[],l=lastFor(e.name),dn=doneN(e);
-  const dots=Array.from({length:e.sets},(_,i)=>`<button type="button" class="dot${t[i]?" on":""}" data-a="dot" data-i="${i}" aria-pressed="${!!t[i]}">${t[i]?"✓ ":""}Set ${i+1}</button>`).join("");
+  const t=ticks[e.id]||[],l=lastFor(e.name),dn=doneN(e),diff=l?Math.round((e.w-l.w)*10)/10:0;
+  const dots=Array.from({length:e.sets},(_,i)=>`<button type="button" class="dot${t[i]?" on":""}" data-a="dot" data-i="${i}" aria-pressed="${!!t[i]}" aria-label="Set ${i+1}${t[i]?" klart":""}">${t[i]?"✓":i+1}</button>`).join("");
   return `<article data-id="${esc(e.id)}" class="${dn>=e.sets?"done":""}">
-  <div class="hd"><h3>${esc(e.name)}</h3><button type="button" class="x" data-a="del" aria-label="Ta bort ${esc(e.name)}">×</button></div>
-  <input class="note" id="note-${esc(e.id)}" value="${esc(e.note||"")}" placeholder="Anteckning…" aria-label="Anteckning för ${esc(e.name)}">
-  <div class="ctl">
-    <div class="f"><span>Set</span><div class="st"><button type="button" data-a="sets" data-d="-1" aria-label="Färre set">−</button><output>${e.sets}</output><button type="button" data-a="sets" data-d="1" aria-label="Fler set">+</button></div></div>
-    <div class="f"><span>Reps</span><div class="st"><button type="button" data-a="reps" data-d="-1" aria-label="Färre reps">−</button><output>${e.reps}</output><button type="button" data-a="reps" data-d="1" aria-label="Fler reps">+</button></div></div>
-    <div class="f"><span>Vikt (kg)</span><div class="st"><button type="button" data-a="w" data-d="-1" aria-label="Minska vikt">−</button><input class="w" id="w-${esc(e.id)}" type="number" inputmode="decimal" step="0.5" min="0" value="${e.w}" aria-label="Vikt för ${esc(e.name)}"><button type="button" data-a="w" data-d="1" aria-label="Öka vikt">+</button></div></div>
+  <div class="hd"><h3>${esc(e.name)}</h3>${dn>=e.sets?'<span class="badge">Klar</span>':""}<button type="button" class="x" data-a="del" aria-label="Ta bort ${esc(e.name)}">×</button></div>
+  <div class="wt">
+    <button type="button" class="rb" data-a="w" data-d="-1" aria-label="Minska vikt">−</button>
+    <label class="wv"><input class="w" id="w-${esc(e.id)}" type="number" inputmode="decimal" step="0.5" min="0" value="${e.w}" aria-label="Vikt för ${esc(e.name)} i kilo"><small>kg</small></label>
+    <button type="button" class="rb" data-a="w" data-d="1" aria-label="Öka vikt">+</button>
+  </div>
+  <div class="sr">
+    <div class="st"><button type="button" data-a="sets" data-d="-1" aria-label="Färre set">−</button><output><b>${e.sets}</b><span>set</span></output><button type="button" data-a="sets" data-d="1" aria-label="Fler set">+</button></div>
+    <div class="st"><button type="button" data-a="reps" data-d="-1" aria-label="Färre reps">−</button><output><b>${e.reps}</b><span>reps</span></output><button type="button" data-a="reps" data-d="1" aria-label="Fler reps">+</button></div>
   </div>
   <div class="dots">${dots}</div>
-  <p class="last">${l?`Förra passet: ${l.sets}×${l.reps} · ${kg(l.w)} kg · ${esc(new Date(l.t).toLocaleDateString("sv-SE",{day:"numeric",month:"short"}))}`:"Inget sparat pass för den här övningen än"}</p>
+  <div class="foot"><p class="last">${l?`Förra: ${l.sets}×${l.reps} · ${kg(l.w)} kg · ${esc(new Date(l.t).toLocaleDateString("sv-SE",{day:"numeric",month:"short"}))}`:"Inget sparat pass än"}</p>${diff>0?`<span class="up">+${kg(diff)} kg</span>`:""}</div>
+  <input class="note" id="note-${esc(e.id)}" value="${esc(e.note||"")}" placeholder="Lägg till anteckning" aria-label="Anteckning för ${esc(e.name)}">
 </article>`;
 }
 function prog(){
-  const tot=ex.reduce((a,e)=>a+e.sets,0),dn=ex.reduce((a,e)=>a+Math.min(doneN(e),e.sets),0);
-  $("#progt").innerHTML=`<b>${dn}</b> av ${tot} set klara`;
+  const tot=ex.reduce((a,e)=>a+e.sets,0),dn=ex.reduce((a,e)=>a+doneN(e),0);
+  const exDone=ex.filter(e=>doneN(e)>=e.sets).length;
+  const vol=ex.reduce((a,e)=>a+doneN(e)*e.reps*e.w,0);
+  $("#s-sets").innerHTML=`${dn}<small>/${tot}</small>`;
+  $("#s-ex").innerHTML=`${exDone}<small>/${ex.length}</small>`;
+  $("#s-vol").innerHTML=`${num(vol)}<small>kg</small>`;
   $("#bar").style.width=(tot?dn/tot*100:0)+"%";
 }
 function render(){
@@ -140,7 +226,7 @@ function rerenderCard(e,focusSel){
 function renderHist(){
   const h=$("#hist");
   if(!log.length){h.innerHTML='<p class="empty">Inga sparade pass än. Bocka av dina set och tryck på Spara pass.</p>';return}
-  h.innerHTML=log.slice(0,30).map(p=>`<div class="pass" data-t="${esc(p.id)}"><div class="hd"><b>${esc(fmtDate(p.t))}</b><button type="button" class="x" data-a="delpass" aria-label="Ta bort passet">×</button></div><ul>${(p.items||[]).map(i=>`<li>${esc(i.name)}<span>${esc(i.done)}/${esc(i.sets)} × ${esc(i.reps)} · ${esc(kg(i.w))} kg</span></li>`).join("")}</ul></div>`).join("");
+  h.innerHTML=log.slice(0,30).map(p=>{const it=(p.items||[]).filter(i=>i.done>0);return `<div class="pass" data-t="${esc(p.id)}"><div class="hd"><b>${esc(cap(fmtDate(p.t)))}</b><button type="button" class="x" data-a="delpass" aria-label="Ta bort passet">×</button></div><p class="vol"><strong>${esc(num(volOf(p.items||[])))} kg</strong> totalt · ${it.length} övningar</p><ul>${it.map(i=>`<li>${esc(i.name)}<span>${esc(i.done)}×${esc(i.reps)} · ${esc(kg(i.w))} kg</span></li>`).join("")}</ul></div>`}).join("");
 }
 
 function saveEx(e){
@@ -165,7 +251,7 @@ $("#list").addEventListener("click",ev=>{
   if(a==="sets"){e.sets=Math.max(1,Math.min(10,e.sets+d));saveEx(e);rerenderCard(e,`[data-a="sets"][data-d="${d}"]`)}
   else if(a==="reps"){e.reps=Math.max(1,Math.min(50,e.reps+d));saveEx(e);rerenderCard(e,`[data-a="reps"][data-d="${d}"]`)}
   else if(a==="w"){e.w=Math.max(0,Math.round((e.w+d)*10)/10);saveEx(e);rerenderCard(e,`[data-a="w"][data-d="${d}"]`)}
-  else if(a==="dot"){const t=ticks[e.id]=ticks[e.id]||[];t[+b.dataset.i]=!t[+b.dataset.i];saveTicks();rerenderCard(e,`[data-a="dot"][data-i="${b.dataset.i}"]`)}
+  else if(a==="dot"){const t=ticks[e.id]=ticks[e.id]||[];t[+b.dataset.i]=!t[+b.dataset.i];saveTicks();rerenderCard(e,`[data-a="dot"][data-i="${b.dataset.i}"]`);if(t[+b.dataset.i])startRest(e.name)}
   else if(a==="del"){
     const i=ex.indexOf(e);ex.splice(i,1);dirty=true;ls.set("gym.ex",ex);
     clearTimeout(timers[e.id]);pend.delete(e.id);
@@ -176,19 +262,19 @@ $("#list").addEventListener("click",ev=>{
 });
 $("#list").addEventListener("input",ev=>{
   const art=ev.target.closest("article");if(!art)return;const e=ex.find(x=>x.id===art.dataset.id);if(!e)return;
-  if(ev.target.classList.contains("w")){const v=parseFloat(String(ev.target.value).replace(",","."));if(!isNaN(v)&&v>=0){e.w=v;saveEx(e)}}
+  if(ev.target.classList.contains("w")){const v=parseFloat(String(ev.target.value).replace(",","."));if(!isNaN(v)&&v>=0){e.w=v;saveEx(e);prog()}}
   if(ev.target.classList.contains("note")){e.note=ev.target.value.slice(0,120);saveEx(e)}
 });
-$("#list").addEventListener("focusout",ev=>{if(ev.target.classList.contains("w")){const e=ex.find(x=>x.id===ev.target.closest("article").dataset.id);if(e)ev.target.value=e.w}});
+$("#list").addEventListener("focusout",ev=>{if(ev.target.classList.contains("w")){const e=ex.find(x=>x.id===ev.target.closest("article").dataset.id);if(e)rerenderCard(e)}});
 
 $("#add").addEventListener("submit",ev=>{
   ev.preventDefault();const n=$("#newname").value.trim().slice(0,60);if(!n)return;
-  const e={id:"x"+Date.now().toString(36),name:n,w:20,note:"",sets:3,reps:10,order:Math.max(-1,...ex.map(x=>x.order))+1};
+  const e={id:"x"+Date.now().toString(36),name:n,w:20,note:"",sets:3,reps:12,order:Math.max(-1,...ex.map(x=>x.order))+1};
   ex.push(e);saveEx(e);render();$("#newname").value="";
 });
 
 $("#savebtn").addEventListener("click",()=>{
-  const items=ex.map(e=>({name:e.name,sets:e.sets,reps:e.reps,w:e.w,done:Math.min(doneN(e),e.sets)}));
+  const items=ex.map(e=>({name:e.name,sets:e.sets,reps:e.reps,w:e.w,done:doneN(e)}));
   if(!items.some(i=>i.done)){toast("Bocka av minst ett set först");return}
   const p={id:"p"+Date.now().toString(36),t:Date.now(),items};
   log.unshift(p);ls.set("gym.log",log.slice(0,100));
@@ -204,6 +290,48 @@ $("#hist").addEventListener("click",ev=>{
   renderHist();render();
   toast("Passet borttaget",()=>{log.splice(i,0,p);ls.set("gym.log",log);if(db&&uid)db.doc(`data/users/${uid}/lists/log/${id}`).set({t:p.t,items:p.items}).catch(()=>{});renderHist();render()});
 });
+
+/* vilotimer */
+let rest=ls.get("gym.rest",60),tEnd=0,tTot=0,tInt=null,tHide=null,actx=null;
+const C=175.93,mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+const showRest=()=>{$("#restv").innerHTML=`<b>${rest}</b><span>sek</span>`};
+function setRest(d){rest=Math.max(15,Math.min(600,rest+d));ls.set("gym.rest",rest);showRest()}
+$("#restdn").addEventListener("click",()=>setRest(-15));
+$("#restup").addEventListener("click",()=>setRest(15));
+function beep(){
+  try{if(!actx)return;const t0=actx.currentTime;[0,.25,.5].forEach(o=>{const os=actx.createOscillator(),g=actx.createGain();os.frequency.value=880;g.gain.setValueAtTime(.0001,t0+o);g.gain.exponentialRampToValueAtTime(.3,t0+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+o+.18);os.connect(g).connect(actx.destination);os.start(t0+o);os.stop(t0+o+.2)})}catch(e){}
+}
+function tick(){
+  const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));
+  $("#ttime").textContent=mmss(left);
+  $("#ringp").style.strokeDashoffset=String(C*(1-(tTot?Math.max(0,tEnd-Date.now())/1000/tTot:0)));
+  if(left<=0){
+    clearInterval(tInt);tInt=null;
+    $("#timer").classList.add("go");$("#ttime").textContent="Kör!";$("#tlabel").textContent="Dags för nästa set";
+    beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+    clearTimeout(tHide);tHide=setTimeout(stopRest,6000);
+  }
+}
+function startRest(name){
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){actx=null}
+  clearTimeout(tHide);clearInterval(tInt);
+  tTot=rest;tEnd=Date.now()+rest*1000;
+  $("#timer").classList.remove("go");$("#timer").classList.add("show");
+  $("#tlabel").textContent="Vila efter "+name;
+  tick();tInt=setInterval(tick,250);
+}
+function stopRest(){clearInterval(tInt);tInt=null;clearTimeout(tHide);$("#timer").classList.remove("show","go")}
+function adjRest(d){
+  if(!tInt)return;
+  tEnd+=d*1000;tTot=Math.max(1,tTot+d);
+  if(tEnd<=Date.now()){tEnd=Date.now()}
+  tick();
+}
+$("#tdn").addEventListener("click",()=>adjRest(-15));
+$("#tup").addEventListener("click",()=>adjRest(15));
+$("#tx").addEventListener("click",stopRest);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tInt)tick()});
+showRest();
 
 render();renderHist();
 
@@ -224,7 +352,7 @@ render();renderHist();
       }
       const remote=snap.docs.map(s=>clean({id:s.id,...s.data()})).filter(r=>r.name&&!gone.has(r.id)&&!pend.has(r.id));
       ex.filter(e=>pend.has(e.id)).forEach(e=>remote.push(e));
-      const changed=JSON.stringify(remote.map(r=>[r.id,r.sets,r.reps,r.w,r.note,r.order]).sort())!==JSON.stringify(ex.map(r=>[r.id,r.sets,r.reps,r.w,r.note||"",r.order]).sort());
+      const changed=JSON.stringify(remote.map(r=>[r.id,r.sets,r.reps,r.w,r.note||"",r.order]).sort())!==JSON.stringify(ex.map(r=>[r.id,r.sets,r.reps,r.w,r.note||"",r.order]).sort());
       if(!changed)return;
       if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#list input"))return;
       ex=remote;ls.set("gym.ex",ex);render();
