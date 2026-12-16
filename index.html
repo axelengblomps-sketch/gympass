@@ -63,9 +63,16 @@ h3{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1}
 .st output{flex:1;text-align:center;white-space:nowrap}
 .st output b{font:700 22px "Barlow Condensed",sans-serif}
 .st output span{font-size:13px;color:var(--mute);margin-left:4px}
-.dots{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px;margin-top:12px}
-.dot{height:48px;border-radius:12px;border:1px dashed var(--line);background:none;font:700 18px "Barlow Condensed",sans-serif;color:var(--mute)}
-.dot.on{background:var(--ok);border:1px solid var(--ok);color:#06180d}
+.dots{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-top:12px}
+.dot{height:48px;border-radius:12px;border:1px dashed var(--line);background:none;font:700 18px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap;padding:0 4px}
+.dot.on{background:var(--ok);border:1px solid var(--ok);color:#06180d;font-weight:600;font-size:17px}
+.dot.on b{font-size:20px;font-weight:800}
+.dot.sel{outline:2px solid var(--ink);outline-offset:2px}
+.sedit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.sedit > span{width:100%;font-weight:600;font-size:14px;color:var(--mute)}
+.sedit .st{flex:1 1 130px;background:var(--panel)}
+.sedit .brow{width:100%;justify-content:flex-end}
+.sedit .btn{height:44px}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:12px}
 .last{font-size:14px;color:var(--mute);margin:0;flex:1 1 auto}
 .up{font-size:14px;font-weight:600;color:var(--acc)}
@@ -213,13 +220,34 @@ const timers={},pend=new Set(),gone=new Set();
 
 $("#date").textContent=cap(fmtDate(Date.now()));
 
-const lastFor=name=>{for(const p of log){const it=(p.items||[]).find(i=>i.name===name);if(it)return{...it,t:p.t}}return null};
-const doneN=e=>Math.min((ticks[e.id]||[]).slice(0,e.sets).filter(Boolean).length,e.sets);
-const volOf=items=>items.reduce((a,i)=>a+i.done*i.reps*i.w,0);
+const lastFor=name=>{for(const p of log){const it=(p.items||[]).find(i=>i.name===name&&i.done>0);if(it)return{...it,t:p.t}}return null};
+/* varje avbockat set sparas som {r,w}; äldre data har true */
+const recOf=(e,i)=>{const x=(ticks[e.id]||[])[i];return x===true?{r:e.reps,w:e.w}:(x&&typeof x==="object"?x:null)};
+const setList=e=>Array.from({length:e.sets},(_,i)=>recOf(e,i)).filter(Boolean);
+const doneN=e=>setList(e).length;
+const exVol=e=>setList(e).reduce((a,s)=>a+s.r*s.w,0);
+const itemVol=i=>Array.isArray(i.sl)?i.sl.reduce((a,s)=>a+s.r*s.w,0):i.done*i.reps*i.w;
+const volOf=items=>items.reduce((a,i)=>a+itemVol(i),0);
+const maxW=i=>Array.isArray(i.sl)&&i.sl.length?Math.max(...i.sl.map(s=>s.w)):i.w;
+function fmtItem(i){
+  if(Array.isArray(i.sl)&&i.sl.length){
+    const s0=i.sl[0];
+    if(i.sl.every(s=>s.r===s0.r&&s.w===s0.w))return `${i.sl.length}×${s0.r} · ${kg(s0.w)} kg`;
+    if(i.sl.every(s=>s.w===s0.w))return `${i.sl.map(s=>s.r).join(", ")} reps · ${kg(s0.w)} kg`;
+    return i.sl.map(s=>`${s.r}×${kg(s.w)}`).join(" · ")+" kg";
+  }
+  return `${i.done}×${i.reps} · ${kg(i.w)} kg`;
+}
+const edit={};
 
 function card(e){
-  const t=ticks[e.id]||[],l=lastFor(e.name),dn=doneN(e),diff=l?Math.round((e.w-l.w)*10)/10:0;
-  const dots=Array.from({length:e.sets},(_,i)=>`<button type="button" class="dot${t[i]?" on":""}" data-a="dot" data-i="${i}" aria-pressed="${!!t[i]}" aria-label="Set ${i+1}${t[i]?" klart":""}">${t[i]?"✓":i+1}</button>`).join("");
+  const l=lastFor(e.name),dn=doneN(e),diff=l?Math.round((e.w-maxW(l))*10)/10:0,ei=edit[e.id];
+  const dots=Array.from({length:e.sets},(_,i)=>{const s=recOf(e,i);return `<button type="button" class="dot${s?" on":""}${ei===i?" sel":""}" data-a="dot" data-i="${i}" aria-pressed="${!!s}" aria-label="Set ${i+1}${s?`, klart: ${s.r} reps på ${kg(s.w)} kilo. Tryck för att ändra`:""}">${s?`<b>${s.r}</b>×${kg(s.w)}`:i+1}</button>`}).join("");
+  const es=ei!=null&&ei<e.sets?recOf(e,ei):null;
+  const editor=es?`<div class="sedit"><span>Set ${ei+1}</span>
+    <div class="st"><button type="button" data-a="er" data-d="-1" aria-label="Färre reps i set ${ei+1}">−</button><output><b>${es.r}</b><span>reps</span></output><button type="button" data-a="er" data-d="1" aria-label="Fler reps i set ${ei+1}">+</button></div>
+    <div class="st"><button type="button" data-a="ew" data-d="-1" aria-label="Lägre vikt i set ${ei+1}">−</button><output><b>${kg(es.w)}</b><span>kg</span></output><button type="button" data-a="ew" data-d="1" aria-label="Högre vikt i set ${ei+1}">+</button></div>
+    <div class="brow"><button type="button" class="btn" data-a="eun">Ta bort bock</button><button type="button" class="btn pri" data-a="eok">Klar</button></div></div>`:"";
   return `<article data-id="${esc(e.id)}" class="${dn>=e.sets?"done":""}">
   <div class="hd"><h3>${esc(e.name)}</h3>${dn>=e.sets?'<span class="badge">Klar</span>':""}<button type="button" class="x" data-a="del" aria-label="Ta bort ${esc(e.name)}">×</button></div>
   <div class="wt">
@@ -231,15 +259,15 @@ function card(e){
     <div class="st"><button type="button" data-a="sets" data-d="-1" aria-label="Färre set">−</button><output><b>${e.sets}</b><span>set</span></output><button type="button" data-a="sets" data-d="1" aria-label="Fler set">+</button></div>
     <div class="st"><button type="button" data-a="reps" data-d="-1" aria-label="Färre reps">−</button><output><b>${e.reps}</b><span>reps</span></output><button type="button" data-a="reps" data-d="1" aria-label="Fler reps">+</button></div>
   </div>
-  <div class="dots">${dots}</div>
-  <div class="foot"><p class="last">${l?`Förra: ${l.sets}×${l.reps} · ${kg(l.w)} kg · ${esc(new Date(l.t).toLocaleDateString("sv-SE",{day:"numeric",month:"short"}))}`:"Inget sparat pass än"}</p>${diff>0?`<span class="up">+${kg(diff)} kg</span>`:""}</div>
+  <div class="dots">${dots}</div>${editor}
+  <div class="foot"><p class="last">${l?`Förra: ${esc(fmtItem(l))} · ${esc(new Date(l.t).toLocaleDateString("sv-SE",{day:"numeric",month:"short"}))}`:"Inget sparat pass än"}</p>${diff>0?`<span class="up">+${kg(diff)} kg</span>`:""}</div>
   <input class="note" id="note-${esc(e.id)}" value="${esc(e.note||"")}" placeholder="Lägg till anteckning" aria-label="Anteckning för ${esc(e.name)}">
 </article>`;
 }
 function prog(){
   const tot=ex.reduce((a,e)=>a+e.sets,0),dn=ex.reduce((a,e)=>a+doneN(e),0);
   const exDone=ex.filter(e=>doneN(e)>=e.sets).length;
-  const vol=ex.reduce((a,e)=>a+doneN(e)*e.reps*e.w,0);
+  const vol=ex.reduce((a,e)=>a+exVol(e),0);
   $("#s-sets").innerHTML=`${dn}<small>/${tot}</small>`;
   $("#s-ex").innerHTML=`${exDone}<small>/${ex.length}</small>`;
   $("#s-vol").innerHTML=`${num(vol)}<small>kg</small>`;
@@ -260,7 +288,7 @@ function rerenderCard(e,focusSel){
 function renderHist(){
   const h=$("#hist");
   if(!log.length){h.innerHTML='<p class="empty">Inga sparade pass än. Bocka av dina set och tryck på Spara pass.</p>';return}
-  h.innerHTML=log.slice(0,30).map(p=>{const it=(p.items||[]).filter(i=>i.done>0);return `<div class="pass" data-t="${esc(p.id)}"><div class="hd"><b>${esc(cap(fmtDate(p.t)))}</b><button type="button" class="x" data-a="delpass" aria-label="Ta bort passet">×</button></div><p class="vol"><strong>${esc(num(volOf(p.items||[])))} kg</strong> totalt · ${it.length} övningar</p><ul>${it.map(i=>`<li>${esc(i.name)}<span>${esc(i.done)}×${esc(i.reps)} · ${esc(kg(i.w))} kg</span></li>`).join("")}</ul></div>`}).join("");
+  h.innerHTML=log.slice(0,30).map(p=>{const it=(p.items||[]).filter(i=>i.done>0);return `<div class="pass" data-t="${esc(p.id)}"><div class="hd"><b>${esc(cap(fmtDate(p.t)))}</b><button type="button" class="x" data-a="delpass" aria-label="Ta bort passet">×</button></div><p class="vol"><strong>${esc(num(volOf(p.items||[])))} kg</strong> totalt · ${it.length} övningar</p><ul>${it.map(i=>`<li>${esc(i.name)}<span>${esc(fmtItem(i))}</span></li>`).join("")}</ul></div>`}).join("");
 }
 
 function saveEx(e){
@@ -285,7 +313,19 @@ $("#list").addEventListener("click",ev=>{
   if(a==="sets"){e.sets=Math.max(1,Math.min(10,e.sets+d));saveEx(e);rerenderCard(e,`[data-a="sets"][data-d="${d}"]`)}
   else if(a==="reps"){e.reps=Math.max(1,Math.min(50,e.reps+d));saveEx(e);rerenderCard(e,`[data-a="reps"][data-d="${d}"]`)}
   else if(a==="w"){e.w=Math.max(0,Math.round((e.w+d)*10)/10);saveEx(e);rerenderCard(e,`[data-a="w"][data-d="${d}"]`)}
-  else if(a==="dot"){const t=ticks[e.id]=ticks[e.id]||[];t[+b.dataset.i]=!t[+b.dataset.i];saveTicks();rerenderCard(e,`[data-a="dot"][data-i="${b.dataset.i}"]`);if(t[+b.dataset.i])startRest(e.name)}
+  else if(a==="dot"){
+    const i=+b.dataset.i,t=ticks[e.id]=ticks[e.id]||[];
+    if(recOf(e,i)){edit[e.id]=edit[e.id]===i?undefined:i;rerenderCard(e,`[data-a="dot"][data-i="${i}"]`)}
+    else{t[i]={r:e.reps,w:e.w};edit[e.id]=undefined;saveTicks();rerenderCard(e,`[data-a="dot"][data-i="${i}"]`);startRest(e.name)}
+  }
+  else if(a==="er"||a==="ew"){
+    const i=edit[e.id],s=i!=null&&recOf(e,i);if(!s)return;
+    const n={...s};
+    if(a==="er")n.r=Math.max(1,Math.min(50,n.r+d));else n.w=Math.max(0,Math.round((n.w+d)*10)/10);
+    ticks[e.id][i]=n;saveTicks();rerenderCard(e,`[data-a="${a}"][data-d="${d}"]`);
+  }
+  else if(a==="eun"){const i=edit[e.id];if(i!=null&&ticks[e.id])ticks[e.id][i]=null;edit[e.id]=undefined;saveTicks();rerenderCard(e,`[data-a="dot"][data-i="${i}"]`)}
+  else if(a==="eok"){const i=edit[e.id];edit[e.id]=undefined;rerenderCard(e,`[data-a="dot"][data-i="${i}"]`)}
   else if(a==="del"){
     const i=ex.indexOf(e);ex.splice(i,1);dirty=true;ls.set("gym.ex",ex);
     clearTimeout(timers[e.id]);pend.delete(e.id);
@@ -308,7 +348,7 @@ $("#add").addEventListener("submit",ev=>{
 });
 
 $("#savebtn").addEventListener("click",()=>{
-  const items=ex.map(e=>({name:e.name,sets:e.sets,reps:e.reps,w:e.w,done:doneN(e)}));
+  const items=ex.map(e=>{const sl=setList(e);return{name:e.name,sets:e.sets,reps:e.reps,w:e.w,done:sl.length,sl}});
   if(!items.some(i=>i.done)){toast("Bocka av minst ett set först");return}
   const p={id:"p"+Date.now().toString(36),t:Date.now(),items};
   log.unshift(p);ls.set("gym.log",log.slice(0,100));
@@ -338,7 +378,7 @@ function parseBackup(txt){
     let id=okId(e.id)&&!seen.has(e.id)?e.id:"x"+Date.now().toString(36)+i;seen.add(id);
     return{id,name:e.name.trim().slice(0,60),sets:int(e.sets,1,10,3),reps:int(e.reps,1,50,12),w:wnum(e.w),note:typeof e.note==="string"?e.note.slice(0,120):"",order:int(e.order,0,9999,i)};
   });
-  const nlog=o.log.filter(p=>p&&okId(p.id)&&isFinite(Number(p.t))&&Array.isArray(p.items)).slice(0,500).map(p=>({id:p.id,t:Number(p.t),items:p.items.filter(i=>i&&typeof i.name==="string").slice(0,100).map(i=>({name:i.name.slice(0,60),sets:int(i.sets,1,10,3),reps:int(i.reps,1,50,12),w:wnum(i.w),done:int(i.done,0,10,0)}))}));
+  const nlog=o.log.filter(p=>p&&okId(p.id)&&isFinite(Number(p.t))&&Array.isArray(p.items)).slice(0,500).map(p=>({id:p.id,t:Number(p.t),items:p.items.filter(i=>i&&typeof i.name==="string").slice(0,100).map(i=>({name:i.name.slice(0,60),sets:int(i.sets,1,10,3),reps:int(i.reps,1,50,12),w:wnum(i.w),done:int(i.done,0,10,0),...(Array.isArray(i.sl)?{sl:i.sl.filter(s=>s&&typeof s==="object").slice(0,10).map(s=>({r:int(s.r,0,100,0),w:wnum(s.w)}))}:{})}))}));
   if(!nex.length)throw new Error("Filen innehåller inga övningar.");
   return{ex:nex,log:nlog,rest:int(o.rest,15,600,rest)};
 }
