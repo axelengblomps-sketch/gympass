@@ -118,6 +118,17 @@ h2{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:44px 0 14px}
 .tbtns{display:flex;gap:6px}
 .tbtns button{height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
 @media (max-width:380px){.tbtns button{padding:0 6px;min-width:40px}}
+/* säkerhetskopia */
+.backup{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.backup p{margin:0 0 12px;color:var(--mute);max-width:65ch}
+.brow{display:flex;flex-wrap:wrap;gap:8px}
+.brow .btn,.brow label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.btn.pri{background:var(--acc);color:#fff}
+.backup textarea{width:100%;min-height:120px;margin-top:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:13px/1.4 ui-monospace,Consolas,monospace;resize:vertical}
+.confirm{margin-top:12px;background:var(--panel2);border:1px solid var(--acc);border-radius:14px;padding:12px 14px}
+.confirm p{color:var(--ink);margin:0 0 10px}
+.err{color:var(--acc)!important;margin:12px 0 0!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -148,6 +159,29 @@ h2{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:44px 0 14px}
   <form class="add" id="add"><input id="newname" placeholder="Lägg till övning" aria-label="Namn på ny övning" autocomplete="off"><button class="btn" type="submit">Lägg till</button></form>
   <h2>Tidigare pass</h2>
   <div id="hist"><p class="empty">Inga sparade pass än. Bocka av dina set och tryck på Spara pass.</p></div>
+  <h2>Säkerhetskopia</h2>
+  <div class="backup">
+    <p>Spara dina övningar och pass som en kopia, eller flytta dem till en annan enhet. Vid import ersätts övningarna, och passen läggs till de du redan har.</p>
+    <div class="brow">
+      <button type="button" class="btn" id="exp-copy">Kopiera data</button>
+      <button type="button" class="btn" id="exp-file">Ladda ner fil</button>
+      <label class="btn" for="imp-file">Importera fil</label><input type="file" id="imp-file" class="vh" accept=".json,application/json,text/plain">
+      <button type="button" class="btn" id="imp-paste">Klistra in data</button>
+    </div>
+    <div id="paste-box" hidden>
+      <textarea id="imp-text" aria-label="Klistra in exporterad data" placeholder="Klistra in texten du kopierade från Gympass här"></textarea>
+      <div class="brow" style="margin-top:8px"><button type="button" class="btn pri" id="imp-go">Läs in</button></div>
+    </div>
+    <div id="exp-box" hidden>
+      <textarea id="exp-text" aria-label="Exporterad data" readonly></textarea>
+      <p style="margin:8px 0 0">Markera all text ovan och kopiera den.</p>
+    </div>
+    <div class="confirm" id="imp-confirm" hidden>
+      <p id="imp-sum"></p>
+      <div class="brow"><button type="button" class="btn pri" id="imp-ok">Importera</button><button type="button" class="btn" id="imp-no">Avbryt</button></div>
+    </div>
+    <p class="err" id="imp-err" hidden></p>
+  </div>
 </main>
 <div class="save"><button id="savebtn" type="button">Spara pass</button></div>
 <div class="timer" id="timer" role="timer" aria-live="off">
@@ -289,6 +323,80 @@ $("#hist").addEventListener("click",ev=>{
   if(db&&uid)db.doc(`data/users/${uid}/lists/log/${id}`).delete().catch(()=>{});
   renderHist();render();
   toast("Passet borttaget",()=>{log.splice(i,0,p);ls.set("gym.log",log);if(db&&uid)db.doc(`data/users/${uid}/lists/log/${id}`).set({t:p.t,items:p.items}).catch(()=>{});renderHist();render()});
+});
+
+/* säkerhetskopia */
+const exportData=()=>JSON.stringify({app:"gympass",v:1,exported:Date.now(),rest,ex:ex.map(e=>({id:e.id,name:e.name,sets:e.sets,reps:e.reps,w:e.w,note:e.note||"",order:e.order})),log:log.map(p=>({id:p.id,t:p.t,items:p.items}))});
+const okId=s=>typeof s==="string"&&/^[\w-]{1,40}$/.test(s);
+const int=(v,lo,hi,d)=>{v=Math.round(Number(v));return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+const wnum=v=>{v=Number(v);return isFinite(v)&&v>=0?Math.round(v*10)/10:0};
+function parseBackup(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){throw new Error("Det där ser inte ut som data från Gympass.")}
+  if(!o||o.app!=="gympass"||!Array.isArray(o.ex)||!Array.isArray(o.log))throw new Error("Det där ser inte ut som data från Gympass.");
+  const seen=new Set();
+  const nex=o.ex.filter(e=>e&&typeof e.name==="string"&&e.name.trim()).slice(0,100).map((e,i)=>{
+    let id=okId(e.id)&&!seen.has(e.id)?e.id:"x"+Date.now().toString(36)+i;seen.add(id);
+    return{id,name:e.name.trim().slice(0,60),sets:int(e.sets,1,10,3),reps:int(e.reps,1,50,12),w:wnum(e.w),note:typeof e.note==="string"?e.note.slice(0,120):"",order:int(e.order,0,9999,i)};
+  });
+  const nlog=o.log.filter(p=>p&&okId(p.id)&&isFinite(Number(p.t))&&Array.isArray(p.items)).slice(0,500).map(p=>({id:p.id,t:Number(p.t),items:p.items.filter(i=>i&&typeof i.name==="string").slice(0,100).map(i=>({name:i.name.slice(0,60),sets:int(i.sets,1,10,3),reps:int(i.reps,1,50,12),w:wnum(i.w),done:int(i.done,0,10,0)}))}));
+  if(!nex.length)throw new Error("Filen innehåller inga övningar.");
+  return{ex:nex,log:nlog,rest:int(o.rest,15,600,rest)};
+}
+function applyBackup(b){
+  const oldIds=ex.map(e=>e.id),have=new Set(log.map(p=>p.id));
+  const added=b.log.filter(p=>!have.has(p.id));
+  ex=b.ex;dirty=true;ls.set("gym.ex",ex);
+  if(db&&remoteReady){
+    oldIds.filter(id=>!ex.some(e=>e.id===id)).forEach(id=>{clearTimeout(timers[id]);pend.delete(id);gone.add(id);db.doc(`data/users/${uid}/${id}`).delete().then(()=>gone.delete(id),()=>gone.delete(id))});
+  }
+  ex.forEach(saveEx);
+  log=[...log,...added].sort((a,c)=>c.t-a.t);ls.set("gym.log",log.slice(0,500));
+  if(db&&uid)added.forEach(p=>db.doc(`data/users/${uid}/lists/log/${p.id}`).set({t:p.t,items:p.items}).catch(()=>{}));
+  rest=b.rest;ls.set("gym.rest",rest);showRest();
+  render();renderHist();
+  return added.length;
+}
+let pending=null;
+const impErr=m=>{const e=$("#imp-err");e.textContent=m||"";e.hidden=!m};
+function readBackup(txt){
+  impErr("");
+  try{
+    pending=parseBackup(txt);
+    const have=new Set(log.map(p=>p.id)),nNew=pending.log.filter(p=>!have.has(p.id)).length;
+    $("#imp-sum").textContent=`Hittade ${pending.ex.length} övningar och ${pending.log.length} pass (${nNew} ${nNew===1?"nytt":"nya"}). Dina nuvarande övningar ersätts, och de nya passen läggs till i historiken.`;
+    $("#imp-confirm").hidden=false;$("#imp-ok").focus();
+  }catch(e){pending=null;$("#imp-confirm").hidden=true;impErr(e.message)}
+}
+$("#exp-copy").addEventListener("click",async()=>{
+  const d=exportData();
+  try{await navigator.clipboard.writeText(d);$("#exp-box").hidden=true;toast("Datan är kopierad")}
+  catch(e){$("#exp-text").value=d;$("#exp-box").hidden=false;$("#exp-text").focus();$("#exp-text").select()}
+});
+if(window.self!==window.top)$("#exp-file").hidden=true;
+$("#exp-file").addEventListener("click",()=>{
+  try{const u=URL.createObjectURL(new Blob([exportData()],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=`gympass-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  catch(e){toast("Kunde inte ladda ner, använd Kopiera data")}
+});
+$("#imp-file").addEventListener("change",ev=>{
+  const f=ev.target.files&&ev.target.files[0];if(!f)return;
+  if(f.size>5e6){impErr("Filen är för stor.");return}
+  f.text().then(readBackup,()=>impErr("Kunde inte läsa filen."));ev.target.value="";
+});
+$("#imp-paste").addEventListener("click",()=>{const b=$("#paste-box");b.hidden=!b.hidden;if(!b.hidden)$("#imp-text").focus()});
+$("#imp-go").addEventListener("click",()=>readBackup($("#imp-text").value));
+$("#imp-no").addEventListener("click",()=>{pending=null;$("#imp-confirm").hidden=true});
+$("#imp-ok").addEventListener("click",()=>{
+  if(!pending)return;
+  const before={ex:ex.map(e=>({...e})),log:log.slice(),rest};
+  const n=applyBackup(pending);pending=null;
+  $("#imp-confirm").hidden=true;$("#paste-box").hidden=true;$("#imp-text").value="";
+  toast(`Importerat: ${ex.length} övningar, ${n} ${n===1?"nytt":"nya"} pass`,()=>{
+    if(db&&remoteReady){ex.filter(e=>!before.ex.some(o=>o.id===e.id)).forEach(e=>{clearTimeout(timers[e.id]);pend.delete(e.id);gone.add(e.id);db.doc(`data/users/${uid}/${e.id}`).delete().then(()=>gone.delete(e.id),()=>gone.delete(e.id))})}
+    if(db&&uid){const keep=new Set(before.log.map(p=>p.id));log.filter(p=>!keep.has(p.id)).forEach(p=>db.doc(`data/users/${uid}/lists/log/${p.id}`).delete().catch(()=>{}))}
+    ex=before.ex;ls.set("gym.ex",ex);ex.forEach(saveEx);
+    log=before.log;ls.set("gym.log",log);rest=before.rest;ls.set("gym.rest",rest);showRest();
+    render();renderHist();
+  });
 });
 
 /* vilotimer */
